@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+.npm-cache/
+
+# builds
+dist/
+build/
+
+# local QA & runtime artifacts
+.shots/
+.chrome*/
+pytest-cache*/
+.pytest_cache/
+reports/*.tmp
+logs/
+
+# oversized raw dataset (>100MB GitHub limit; compiled bloom & ML model remain tracked)
+Datasets/dataset_domains.csv
+
+# env
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

@@ -1,0 +1,60 @@
+{
+  "version": "2.0",
+  "updated_at": "2026-11-14T22:15:00Z",
+  "description": "Multi-Regional Adult & Explicit Keyword Threat Intelligence Dataset (South Asia, Gulf/Middle East, Southeast Asia, East Asia, Global)",
+  "regions": {
+    "south_asia": {
+      "name": "South Asia (Bangladesh, India, Pakistan)",
+      "languages": ["Bengali", "Hindi", "Urdu", "Tamil/Telugu/Malayalam"],
+      "keywords": [
+        "choti", "chotigolpo", "banglachoti", "bhabi", "bhabhi", "boudi", "magi",
+        "choda", "chodachodi", "goponvideo", "gopon", "viralmms", "desimms", "desivideo",
+        "chut", "chudai", "gandi", "gandibaat", "suhagraat", "devarbhabhi", "jijasali",
+        "nangi", "nangivideo", "mujra", "pakistanimujra", "randi", "mallu", "malluaunty",
+        "antarvasna", "desikahani", "savita", "bhabhicartoon", "kama", "kamavasna",
+        "desiromance", "desiscandal", "villagevideo", "bhabhilover", "devar", "savita-bhabhi"
+      ]
+    },
+    "gulf_middle_east": {
+      "name": "Gulf & Middle East (Saudi Arabia, UAE, Qatar, Egypt, Arab World)",
+      "languages": ["Arabic Romanized / Arabizi", "Gulf Slang"],
+      "keywords": [
+        "sharmouta", "sharameet", "nik", "kess", "teez", "fadiha", "fediha",
+        "aflemjenseya", "aflamjens", "jens", "saks", "seks", "pornoarabi",
+        "sexarabi", "arabsfw", "khaliji", "saudiarabiasex", "egyptiansex",
+        "marocainefadiha", "algeriennesex", "tunisianfediha", "arabcams", "arabporn"
+      ]
+    },
+    "southeast_asia": {
+      "name": "Southeast Asia (Indonesia, Malaysia, Philippines)",
+      "languages": ["Bahasa Indonesia", "Bahasa Melayu", "Tagalog"],
+      "keywords": [
+        "bokep", "bokepindo", "bokepjepang", "bokepbarat", "lendir", "crot",
+        "colmek", "ngocok", "sange", "mesum", "jilbabmesum", "vcs", "vcsmesum",
+        "tante", "tantegirang", "pepek", "kontol", "becekan", "abgmesum",
+        "bastos", "kantutan", "jakol", "pekpek", "tite", "hubad", "pinaysex",
+        "pinayscandal", "pinaybold", "sarap", "burat"
+      ]
+    },
+    "east_asia_global": {
+      "name": "East Asia & Global Explicit Video Brands",
+      "languages": ["Japanese AV", "Global Explicit"],
+      "keywords": [
+        "hentai", "jav", "javhd", "ecchi", "doujin", "doujinshi", "ahegao",
+        "oppai", "avgle", "missav", "jable", "fc2ppv", "uncensored",
+        "deepfake", "onlyfans", "fansly", "camsoda", "chaturbate", "stripchat",
+        "livejasmin", "cam4", "bongacams", "flirt4free", "myfreecams",
+        "pornhub", "xvideos", "xnxx", "xhamster", "redtube", "youporn",
+        "brazzers", "eporner", "spankbang", "beeg", "porn555", "tube8"
+      ]
+    }
+  },
+  "false_positive_guard": {
+    "description": "Safe benign terms and substrings that must never be falsely blocked even if sharing characters",
+    "whitelist_substrings": [
+      "bhabha", "bhabha-atomic", "chotanagpur", "magistrate", "shonan",
+      "boudier", "bastos", "nikkei", "croton", "kant", "kantian", "titers",
+      "bocconi", "bocelli", "sanger", "sanger-sequencing", "rand", "rand-corporation"
+    ]
+  }
+}

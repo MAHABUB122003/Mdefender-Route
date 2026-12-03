@@ -1,0 +1,188 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-11-14T12:36:00Z",
+  "description": "Enterprise VPN, Web Proxy, and Tunnel Bypass Detection Signatures for MDefender Route",
+  "vpn_apps": {
+    "turbovpn": {
+      "name": "Turbo VPN",
+      "domains": [
+        "turbovpn.com",
+        "turbovpn.co",
+        "turbospeed.io",
+        "api.turbovpn.co",
+        "static.turbospeed.io",
+        "v2.turbospeed.io"
+      ]
+    },
+    "protonvpn": {
+      "name": "Proton VPN",
+      "domains": [
+        "protonvpn.com",
+        "protonvpn.ch",
+        "api.protonvpn.ch",
+        "account.protonvpn.com",
+        "node.protonvpn.net",
+        "api.protonmail.ch"
+      ]
+    },
+    "cloudflare_warp": {
+      "name": "1.1.1.1 WARP",
+      "domains": [
+        "cloudflareclient.com",
+        "warp.cloudflareclient.com",
+        "engage.cloudflareclient.com",
+        "one.one.one.one",
+        "1dot1dot1dot1.cloudflare-dns.com"
+      ]
+    },
+    "psiphon": {
+      "name": "Psiphon",
+      "domains": [
+        "psiphon.ca",
+        "psiphon3.com",
+        "psiphon.me",
+        "psiphon-network.com",
+        "psi.cachefly.net"
+      ]
+    },
+    "supervpn": {
+      "name": "SuperVPN / Thunder VPN",
+      "domains": [
+        "supervpn.org",
+        "supervpn.net",
+        "thundervpn.net",
+        "thundervpn.io",
+        "fastvpn.io"
+      ]
+    },
+    "nordvpn": {
+      "name": "NordVPN",
+      "domains": [
+        "nordvpn.com",
+        "nordvpn.net",
+        "api.nordvpn.com",
+        "nordcdn.com",
+        "zwyr157wwiu6eior.com"
+      ]
+    },
+    "expressvpn": {
+      "name": "ExpressVPN",
+      "domains": [
+        "expressvpn.com",
+        "expressvpn.net",
+        "expinvpn.com",
+        "xv-api.com",
+        "express-speed.net"
+      ]
+    },
+    "surfshark": {
+      "name": "Surfshark",
+      "domains": [
+        "surfshark.com",
+        "surfshark.net",
+        "api.surfshark.com",
+        "shark-services.com"
+      ]
+    },
+    "hotspot_shield": {
+      "name": "Hotspot Shield",
+      "domains": [
+        "hotspotshield.com",
+        "anchorfree.com",
+        "af-api.com",
+        "hsselite.com",
+        "inithcs.com"
+      ]
+    },
+    "windscribe": {
+      "name": "Windscribe",
+      "domains": [
+        "windscribe.com",
+        "assets.windscribe.com",
+        "api.windscribe.com",
+        "checkip.windscribe.com"
+      ]
+    },
+    "betternet": {
+      "name": "Betternet",
+      "domains": [
+        "betternet.co",
+        "api.betternet.co",
+        "betterlink.me"
+      ]
+    },
+    "tunnelbear": {
+      "name": "TunnelBear",
+      "domains": [
+        "tunnelbear.com",
+        "api.tunnelbear.com",
+        "bearware.com"
+      ]
+    },
+    "hola_vpn": {
+      "name": "Hola VPN",
+      "domains": [
+        "hola.org",
+        "holavpn.com",
+        "api.hola.org",
+        "client.hola.org"
+      ]
+    },
+    "mullvad": {
+      "name": "Mullvad VPN",
+      "domains": [
+        "mullvad.net",
+        "api.mullvad.net",
+        "doh.mullvad.net"
+      ]
+    },
+    "urban_vpn": {
+      "name": "Urban VPN",
+      "domains": [
+        "urban-vpn.com",
+        "urbanvpn.com",
+        "api.urban-vpn.com"
+      ]
+    }
+  },
+  "web_proxies": [
+    "croxyproxy.com",
+    "croxyproxy.rocks",
+    "croxy.network",
+    "croxy.org",
+    "proxysite.com",
+    "proxysite.one",
+    "proxysite.site",
+    "proxysite.cloud",
+    "kproxy.com",
+    "kproxy.org",
+    "4everproxy.com",
+    "4everproxy.net",
+    "hide.me",
+    "hidemyass.com",
+    "hidester.com",
+    "blockaway.net",
+    "plainproxies.com",
+    "free-proxy.cz",
+    "whoer.net",
+    "proxyium.com",
+    "zalmos.com",
+    "filterbypass.me",
+    "anonymouse.org",
+    "proxfree.com",
+    "vpnbook.com",
+    "megaproxy.com",
+    "zend2.com",
+    "dontfilter.us",
+    "vpnunlimited.com",
+    "vpnsuper.com"
+  ],
+  "tor_network": [
+    "torproject.org",
+    "bridges.torproject.org",
+    "torproject.net",
+    "metrics.torproject.org",
+    "check.torproject.org"
+  ]
+}
+

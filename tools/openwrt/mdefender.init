@@ -1,0 +1,84 @@
+#!/bin/sh /etc/rc.common
+# /etc/init.d/mdefender
+# MDefender Route Procd Service for OpenWrt (21.02 / 22.03 / 23.05+)
+
+START=95
+STOP=10
+USE_PROCD=1
+
+PROG=/usr/bin/python3
+APP_DIR=/opt/mdefender
+ENGINE_DIR=${APP_DIR}/engine
+BACKEND_URL="http://127.0.0.1:8001"
+RESOLVER_SECRET="mdefender-openwrt-secret"
+UPSTREAM="1.1.1.1"
+
+start_service() {
+    # Check if app directory exists
+    [ -d "$APP_DIR" ] || {
+        echo "MDefender error: $APP_DIR does not exist."
+        return 1
+    }
+
+    echo "Starting MDefender Route Engine on OpenWrt..."
+
+    procd_open_instance
+    procd_set_param command $PROG -m uvicorn app.server:app --host 0.0.0.0 --port 8053
+    procd_set_param respawn ${respawn_threshold:-3600} ${respawn_timeout:-5} ${respawn_retry:-5}
+    procd_set_param stderr 1
+    procd_set_param stdout 1
+    procd_set_param env PYTHONPATH="$ENGINE_DIR"
+    procd_set_param env MDEFENDER_UDP_HOST="0.0.0.0"
+    procd_set_param env MDEFENDER_UDP_PORT="53"
+    procd_set_param env MDEFENDER_DOH_HOST="0.0.0.0"
+    procd_set_param env MDEFENDER_DOH_PORT="8053"
+    procd_set_param env MDEFENDER_BACKEND_URL="$BACKEND_URL"
+    procd_set_param env MDEFENDER_RESOLVER_SECRET="$RESOLVER_SECRET"
+    procd_set_param env MDEFENDER_UPSTREAM="$UPSTREAM"
+    
+    # Resource limits to prevent OOM on routers with limited RAM (e.g. 128MB / 256MB)
+    procd_set_param limits core="0:0"
+    procd_close_instance
+
+    # Apply firewall redirection rules (Intercept Port 53 so LAN cannot bypass)
+    setup_firewall
+}
+
+stop_service() {
+    echo "Stopping MDefender Route Engine..."
+    teardown_firewall
+}
+
+setup_firewall() {
+    echo "Configuring OpenWrt firewall / nftables for MDefender intercept..."
+    # If nftables (OpenWrt 22.03+)
+    if command -v nft >/dev/null 2>&1; then
+        nft add table inet mdefender 2>/dev/null || true
+        nft 'add chain inet mdefender prerouting { type nat hook prerouting priority -100; }' 2>/dev/null || true
+        # Redirect all outbound port 53 UDP/TCP from LAN to local MDefender port 53
+        nft 'add rule inet mdefender prerouting iifname "br-lan" udp dport 53 redirect to :53' 2>/dev/null || true
+        nft 'add rule inet mdefender prerouting iifname "br-lan" tcp dport 53 redirect to :53' 2>/dev/null || true
+    # Fallback to iptables (OpenWrt 21.02 and older)
+    elif command -v iptables >/dev/null 2>&1; then
+        iptables -t nat -N MDEFENDER 2>/dev/null || true
+        iptables -t nat -F MDEFENDER 2>/dev/null || true
+        iptables -t nat -A MDEFENDER -p udp --dport 53 -j REDIRECT --to-ports 53
+        iptables -t nat -A MDEFENDER -p tcp --dport 53 -j REDIRECT --to-ports 53
+        iptables -t nat -C PREROUTING -i br-lan -j MDEFENDER 2>/dev/null || iptables -t nat -I PREROUTING 1 -i br-lan -j MDEFENDER
+    fi
+}
+
+teardown_firewall() {
+    if command -v nft >/dev/null 2>&1; then
+        nft delete table inet mdefender 2>/dev/null || true
+    elif command -v iptables >/dev/null 2>&1; then
+        iptables -t nat -D PREROUTING -i br-lan -j MDEFENDER 2>/dev/null || true
+        iptables -t nat -F MDEFENDER 2>/dev/null || true
+        iptables -t nat -X MDEFENDER 2>/dev/null || true
+    fi
+}
+
+service_triggers() {
+    procd_add_reload_trigger "mdefender"
+}
+

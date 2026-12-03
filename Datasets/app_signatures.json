@@ -1,0 +1,65 @@
+{
+  "tiktok": {
+    "name": "TikTok & Shorts",
+    "icon": "🎵",
+    "description": "টিকটক ও শর্ট ভিডিও প্ল্যাটফর্ম",
+    "domains": [
+      "tiktok.com",
+      "www.tiktok.com",
+      "tiktokv.com",
+      "tiktokcdn.com",
+      "byteoversea.com",
+      "ibytedtos.com",
+      "ibyteimg.com",
+      "musical.ly"
+    ]
+  },
+  "gaming": {
+    "name": "Free Fire & PUBG",
+    "icon": "🎮",
+    "description": "অনলাইন গেম (ফ্রি-ফায়ার ও পাবজি)",
+    "domains": [
+      "freefiremobile.com",
+      "garena.com",
+      "pubgmobile.com",
+      "pubg.com",
+      "tencentgames.com",
+      "roblox.com",
+      "rbxcdn.com"
+    ]
+  },
+  "social": {
+    "name": "Instagram & Snapchat",
+    "icon": "📸",
+    "description": "ইনস্টাগ্রাম ও স্ন্যাপচ্যাট রিলস",
+    "domains": [
+      "instagram.com",
+      "www.instagram.com",
+      "cdninstagram.com",
+      "snapchat.com",
+      "sc-cdn.net"
+    ]
+  },
+  "adult": {
+    "name": "অ্যাডাল্ট ও ১৮+ কনটেন্ট",
+    "icon": "🔞",
+    "description": "পর্নোগ্রাফি ও সমস্ত খারাপ ওয়েবসাইট",
+    "locked": true,
+    "domains": []
+  },
+  "gambling": {
+    "name": "অনলাইন জুয়া ও বেটিং",
+    "icon": "🎰",
+    "description": "1xBet, Babu88, Bet365 ইত্যাদি",
+    "locked": true,
+    "domains": []
+  },
+  "anti_vpn": {
+    "name": "Anti-VPN সুরক্ষা",
+    "icon": "🛡️",
+    "description": "কোনো VPN দিয়ে ফিল্টার ফাঁকি দেওয়া অসম্ভব",
+    "locked": true,
+    "domains": []
+  }
+}
+

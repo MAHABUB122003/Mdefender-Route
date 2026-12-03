@@ -1,0 +1,9 @@
+# Trapped legitimate software portals & trusted roots purged from downloads feed
+ipv6.torrent.ubuntu.com | Reason: Trusted Root: ubuntu.com
+library.cowley.edu | Reason: Trusted Suffix: .edu
+mitworld.mit.edu | Reason: Trusted Suffix: .edu
+nasa.gov | Reason: Trusted Suffix: .gov
+pentagonchannel.mil | Reason: Trusted Suffix: .mil
+torrent.ubuntu.com | Reason: Trusted Root: ubuntu.com
+webcast.berkeley.edu | Reason: Trusted Suffix: .edu
+worldwind.arc.nasa.gov | Reason: Trusted Suffix: .gov

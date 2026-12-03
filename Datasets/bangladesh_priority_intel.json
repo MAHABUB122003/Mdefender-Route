@@ -1,0 +1,57 @@
+{
+  "version": "1.0",
+  "priority": "P0_CRITICAL_NATIONAL_DEFENSE",
+  "country": "Bangladesh (BD)",
+  "description": "Comprehensive Bangladesh-First Cyber Threat Intelligence, Adult Lexicon, Betting Patterns & Critical Infrastructure Safeguards",
+  "bangladesh_adult_keywords": {
+    "romanized_banglish": [
+      "choti", "banglachoti", "chotigolpo", "chotikahini", "chotiboi", "chotilink",
+      "chotirgolpo", "chotirboi", "chotilover", "chotidunia", "chotijogot", "chotirbhubon",
+      "boudi", "natunboudi", "boudirchoti", "boudirgolpo", "boudisex", "kolkataboudi",
+      "hotboudi", "bhabi", "bhabhi", "bhabirchoti", "bhabirgolpo", "bhabisex", "dhakaiyabhabi",
+      "pallibhabi", "gramerbhabi", "gramergirl", "deshigirl", "dhakagirl", "ctggirl",
+      "magi", "khanki", "khankimagi", "chodachodi", "choda", "chudi", "chudachudi",
+      "goponvideo", "gopon", "goponmms", "viralvideo", "viralmms", "desimms", "desivideo",
+      "banglasex", "bdsex", "banglaporn", "bdporn", "banglaxxx", "bdxxx", "tarokavideo",
+      "leakedmms", "leakedvideo", "leakedscandal", "bdscandal", "dhakascandal", "modelscandal",
+      "actressscandal", "tiktokscandal", "facebookviral", "telegramviral", "jounomilon",
+      "jounogolpo", "kamuk", "kamona", "kamukbhabhi", "kamukboudi", "desikahani", "desistory",
+      "porokiya", "porokiyagolpo", "dehati", "dehativideo", "khetrervideo", "shonarbangla"
+    ],
+    "unicode_bangla_terms": [
+      "চটি", "বাংলা চটি", "চটি গল্প", "চটি কাহিনী", "চটির বই", "চটি লিংক", "বউদি",
+      "নতুন বউদি", "বউদির গল্প", "বউদি সেক্স", "ভাবী", "ভাবীর গল্প", "ভাবী সেক্স",
+      "মাগী", "খানকি", "খানকি মাগী", "চোদাচুদি", "চোদা", "চুদি", "গোপন ভিডিও",
+      "ভাইরাল ভিডিও", "ভাইরাল লিংক", "দেশি ভিডিও", "দেশি এমএমএস", "বাংলা সেক্স",
+      "বাংলা পর্ন", "যৌন মিলন", "যৌন গল্প", "পরকীয়া", "স্ক্যান্ডাল", "মডেল স্ক্যান্ডাল"
+    ]
+  },
+  "bangladesh_betting_patterns": [
+    "babu88", "krikya", "baji999", "baji", "betjili", "jeetwin", "mcw", "mcwcasino",
+    "betbhai9", "nagadbaji", "bkashbaji", "1xbet", "melbet", "parimatch", "1win", "mostbet"
+  ],
+  "bangladesh_critical_infrastructure_whitelist": {
+    "suffixes": [
+      ".gov.bd", ".edu.bd", ".ac.bd", ".mil.bd", ".org.bd", ".net.bd", ".com.bd"
+    ],
+    "national_finance_and_mfs": [
+      "bkash.com", "nagad.com.bd", "rocket.com.bd", "upaybd.com", "citybankplc.com",
+      "bracbank.com", "dbbl.com.bd", "ebl.com.bd", "sonalibank.com.bd", "islamibankbd.com",
+      "bankasia-bd.com", "pubalibangla.com", "ucb.com.bd", "primebank.com.bd", "midlandbankbd.net"
+    ],
+    "telecom_and_connectivity": [
+      "grameenphone.com", "robi.com.bd", "banglalink.net", "teletalk.com.bd", "btcl.com.bd",
+      "btrc.gov.bd", "bcc.gov.bd"
+    ],
+    "national_news_and_media": [
+      "prothomalo.com", "thedailystar.net", "bdnews24.com", "jugantor.com", "kalerkantho.com",
+      "banglatribune.com", "dhakatribune.com", "somoynews.tv", "jamuna.tv", "ittefaq.com.bd",
+      "samakal.com", "amarsangbad.com", "channelionline.com"
+    ],
+    "education_and_public_services": [
+      "bangladesh.gov.bd", "moedu.gov.bd", "dshe.gov.bd", "dpe.gov.bd", "bteb.gov.bd",
+      "du.ac.bd", "buet.ac.bd", "ru.ac.bd", "cu.ac.bd", "sust.edu", "kuet.ac.bd",
+      "chaldal.com", "pathao.com", "daraz.com.bd", "shohoz.com", "bikroy.com", "bdtickets.com"
+    ]
+  }
+}

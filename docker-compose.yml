@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  # High-Performance DNS Decision Resolver (Port 53 UDP/TCP & DoH)
+  engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.engine
+    container_name: mdefender-engine
+    restart: unless-stopped
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+      - "8053:8053"
+    environment:
+      - MDEFENDER_UDP_HOST=0.0.0.0
+      - MDEFENDER_UDP_PORT=53
+      - MDEFENDER_DOH_HOST=0.0.0.0
+      - MDEFENDER_DOH_PORT=8053
+      - MDEFENDER_BACKEND_URL=http://backend:8001
+      - MDEFENDER_RESOLVER_SECRET=mdefender-dev-secret-change-in-production
+      - MDEFENDER_UPSTREAM=1.1.1.1
+      - MDEFENDER_EVENTS_ENABLED=true
+    volumes:
+      - ./Datasets:/app/Datasets:ro
+    depends_on:
+      - backend
+
+  # FastAPI Control Plane & Management Service
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: mdefender-backend
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - MDEFENDER_PORT=8001
+      - MDEFENDER_HOST=0.0.0.0
+      - MDEFENDER_SECRET_KEY=mdefender-production-super-secret-key-change-me
+      - MDEFENDER_RESOLVER_SECRET=mdefender-dev-secret-change-in-production
+      - MDEFENDER_ENGINE_URL=http://engine:8053
+      - MDEFENDER_STORAGE_BACKEND=memory
+      - MDEFENDER_CORS_ORIGINS=http://localhost:5173,http://localhost:3000,http://localhost:80
+    volumes:
+      - ./Datasets:/app/Datasets
+
+  # Modern Single-Page Dashboard (React 19 + Tailwind v4)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mdefender-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
