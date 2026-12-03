@@ -301,6 +301,7 @@ def test_benchmark_threat_domains_and_safe_guards():
         # Adult & regional explicit
         "banglachotix.com", "banglachoti.uk", "chotimela.com", "bangladesh.xxx.com",
         "livejasmin.com", "chaturbate.com", "flirt4free.com", "bongacams.com",
+        "crickets.tv",
         # Major Ad networks
         "doubleclick.net", "googlesyndication.com", "googleadservices.com",
         "googletagservices.com", "2mdn.net", "adnxs.com", "adsrvr.org",
@@ -317,7 +318,7 @@ def test_benchmark_threat_domains_and_safe_guards():
         assert decision.action == BLOCKED, f"{domain} was allowed ({decision.layer}: {decision.reason})"
 
     # Ensure legitimate commerce/sports/corporate domains remain allowed (no overblocking)
-    for safe_domain in ("daraz.com.bd", "triplefive.com", "cricbuzz.com", "crickets.tv"):
+    for safe_domain in ("daraz.com.bd", "triplefive.com", "cricbuzz.com"):
         decision = pipeline.evaluate(safe_domain, snap)
         assert decision.action == ALLOWED, f"{safe_domain} falsely blocked ({decision.layer}: {decision.reason})"
 

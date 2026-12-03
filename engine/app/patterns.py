@@ -28,6 +28,7 @@ SIGNATURES: dict[str, str] = {
     "flirt4free.com": "adult",
     "bongacams.com": "adult",
     "chotimela.com": "adult",
+    "crickets.tv": "adult",
     "porn555.com": "adult",
     "hentai-haven.xxx": "adult",
     # gambling / betting
