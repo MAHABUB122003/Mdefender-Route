@@ -117,29 +117,8 @@ async def update_apps(
 
 
 # ---------------------------------------------------------------- snapshot
-async def snapshot(network_key: str) -> dict[str, Any]:
+async def _build_snapshot(network: dict[str, Any], network_key: str) -> dict[str, Any]:
     store = get_store()
-    network = await store.get_network_by_key(network_key)
-    if not network:
-        if network_key in ("default", "local", "net_default"):
-            now = _now()
-            return {
-                "network_id": "default",
-                "key": network_key,
-                "updated_at": now,
-                "categories": DEFAULT_CATEGORIES,
-                "rules": [],
-                "allowlist": [],
-                "blocked_apps": [],
-                "paused_devices": [],
-                "safesearch": True,
-                "block_doh": True,
-                "timezone": "Asia/Dhaka",
-                "schedules": [],
-                "version": "default_v1",
-            }
-        raise ApiError("NETWORK_NOT_FOUND", "Network key not recognized.", status=404)
-
     rules = await store.list_rules(network["id"])
     schedules = await store.list_schedules(network["id"])
     devices = await store.list_devices(network["id"])
@@ -182,6 +161,40 @@ async def snapshot(network_key: str) -> dict[str, Any]:
             f"{sum(1 for schedule in schedules if schedule.get('enabled', True))}"
         ),
     }
+
+
+async def snapshot(network_key: str) -> dict[str, Any]:
+    store = get_store()
+    network = await store.get_network_by_key(network_key)
+    if not network:
+        if network_key in ("default", "local", "net_default"):
+            now = _now()
+            return {
+                "network_id": "default",
+                "key": network_key,
+                "updated_at": now,
+                "categories": DEFAULT_CATEGORIES,
+                "rules": [],
+                "allowlist": [],
+                "blocked_apps": [],
+                "paused_devices": [],
+                "safesearch": True,
+                "block_doh": True,
+                "timezone": "Asia/Dhaka",
+                "schedules": [],
+                "version": "default_v1",
+            }
+        raise ApiError("NETWORK_NOT_FOUND", "Network key not recognized.", status=404)
+
+    return await _build_snapshot(network, network_key)
+
+
+async def snapshot_by_ip(ip: str) -> dict[str, Any]:
+    store = get_store()
+    network = await store.get_network_by_linked_ip(ip)
+    if not network:
+        raise ApiError("NETWORK_NOT_FOUND", "No network linked to this IP address.", status=404)
+    return await _build_snapshot(network, network["dns"]["key"])
 
 
 # ---------------------------------------------------------------- events

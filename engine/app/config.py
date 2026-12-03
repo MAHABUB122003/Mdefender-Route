@@ -50,6 +50,9 @@ class Settings:
     require_network_key: bool = field(
         default_factory=lambda: _env("MDEFENDER_REQUIRE_KEY", "0") == "1"
     )
+    require_linked_ip: bool = field(
+        default_factory=lambda: _env("MDEFENDER_REQUIRE_LINKED_IP", "0") == "1"
+    )
 
     snapshot_ttl: float = field(default_factory=lambda: float(_env("MDEFENDER_SNAPSHOT_TTL", "10")))
     event_flush_seconds: float = field(default_factory=lambda: float(_env("MDEFENDER_FLUSH_SECONDS", "1.5")))

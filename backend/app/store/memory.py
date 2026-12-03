@@ -89,6 +89,18 @@ class MemoryStore:
                 return dict(network)
         return None
 
+    async def get_network_by_linked_ip(self, ip: str) -> dict[str, Any] | None:
+        for network in self.networks.values():
+            if network.get("linked_ip") == ip:
+                return dict(network)
+        return None
+
+    async def get_network_by_link_token(self, token: str) -> dict[str, Any] | None:
+        for network in self.networks.values():
+            if network.get("link_token") == token:
+                return dict(network)
+        return None
+
     async def list_networks(self, owner_user_id: str) -> list[dict[str, Any]]:
         return [
             dict(network)

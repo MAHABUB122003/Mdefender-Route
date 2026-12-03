@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import ipaddress
 from typing import Any
 
 import jwt
@@ -25,12 +26,53 @@ class AuthContext:
     claims: dict[str, Any]
 
 
+def _is_trusted_proxy(peer_ip: str) -> bool:
+    if peer_ip in settings.trusted_proxy_set:
+        return True
+    try:
+        addr = ipaddress.ip_address(peer_ip)
+    except ValueError:
+        return False
+    for entry in settings.trusted_proxy_set:
+        if "/" in entry:
+            try:
+                if addr in ipaddress.ip_network(entry, strict=False):
+                    return True
+            except ValueError:
+                continue
+    return False
+
+
+def _valid_ip(candidate: str) -> str | None:
+    text = candidate.strip()
+    if not text:
+        return None
+    try:
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        return None
+
+
 def client_ip(request: Request) -> str:
     peer_ip = request.client.host if request.client else "unknown"
-    if peer_ip in settings.trusted_proxy_set:
+    if _is_trusted_proxy(peer_ip):
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip:
+            valid = _valid_ip(real_ip)
+            if valid:
+                return valid
         forwarded = request.headers.get("x-forwarded-for")
         if forwarded:
-            return forwarded.split(",")[0].strip() or peer_ip
+            # Walk right-to-left skipping internal trusted proxies to prevent client XFF spoofing.
+            parts = [p.strip() for p in forwarded.split(",") if p.strip()]
+            for item in reversed(parts):
+                valid = _valid_ip(item)
+                if valid and not _is_trusted_proxy(valid):
+                    return valid
+            for item in parts:
+                valid = _valid_ip(item)
+                if valid:
+                    return valid
     return peer_ip
 
 

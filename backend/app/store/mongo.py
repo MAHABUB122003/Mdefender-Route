@@ -65,6 +65,16 @@ class MongoStore:
         await self.tokens.create_index("expires_at", expireAfterSeconds=0)
         await self.networks.create_index("dns.key", unique=True)
         await self.networks.create_index([("owner_user_id", 1), ("created_at", -1)])
+        await self.networks.create_index(
+            "linked_ip",
+            unique=True,
+            partialFilterExpression={"linked_ip": {"$type": "string"}},
+        )
+        await self.networks.create_index(
+            "link_token",
+            unique=True,
+            partialFilterExpression={"link_token": {"$type": "string"}},
+        )
         await self.rules.create_index(
             [("network_id", 1), ("kind", 1), ("domain", 1)], unique=True
         )
@@ -116,6 +126,12 @@ class MongoStore:
 
     async def get_network_by_key(self, key: str) -> dict[str, Any] | None:
         return await self.networks.find_one({"dns.key": key}, PROJECTION)
+
+    async def get_network_by_linked_ip(self, ip: str) -> dict[str, Any] | None:
+        return await self.networks.find_one({"linked_ip": ip}, PROJECTION)
+
+    async def get_network_by_link_token(self, token: str) -> dict[str, Any] | None:
+        return await self.networks.find_one({"link_token": token}, PROJECTION)
 
     async def list_networks(self, owner_user_id: str) -> list[dict[str, Any]]:
         cursor = (

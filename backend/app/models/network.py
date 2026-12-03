@@ -87,5 +87,8 @@ class NetworkOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     last_seen_at: datetime | None = None
+    linked_ip: str | None = None
+    linked_ip_updated_at: datetime | None = None
+    ddns_url: str | None = None
     device_count: int = 0
     queries_today: int = 0

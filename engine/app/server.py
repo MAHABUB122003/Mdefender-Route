@@ -278,6 +278,12 @@ class Engine:
         reply.header.rcode = RCODE.SERVFAIL
         return reply.pack()
 
+    @staticmethod
+    def _refused(request: DNSRecord) -> bytes:
+        reply = request.reply()
+        reply.header.rcode = RCODE.REFUSED
+        return reply.pack()
+
     async def _forward(self, request: DNSRecord, raw: bytes) -> bytes:
         answer = await exchange(
             raw,
@@ -319,7 +325,12 @@ class Engine:
 
         qname = str(request.q.qname).rstrip(".").lower()
         qtype = _normalise_qtype(QTYPE[request.q.qtype] or "A")
-        key = network_key or settings.default_network_key or "default"
+        explicit_default = (
+            settings.default_network_key
+            if settings.default_network_key not in ("", "default")
+            else None
+        )
+        key = network_key or explicit_default or "default"
 
         self.queries += 1
 
@@ -339,25 +350,25 @@ class Engine:
             reply.header.rcode = RCODE.NXDOMAIN
             return reply.pack()
         else:
-            snapshot = await self.cache.get(key)
+            if network_key is not None:
+                snapshot = await self.cache.get(network_key)
+                if snapshot is None:
+                    if settings.require_network_key or network_key not in ("default", "local"):
+                        return self._refused(request)
+                    snapshot = await self.cache.get("default")
+            elif explicit_default is not None:
+                snapshot = await self.cache.get(explicit_default)
+            else:
+                snapshot = await self.cache.get_by_ip(client_ip)
+                if snapshot is not None:
+                    key = snapshot.key
+                elif settings.require_linked_ip:
+                    return self._refused(request)
+                else:
+                    snapshot = await self.cache.get("default")
+
             if snapshot is None:
-                # Built-in protection fallback for local router UDP traffic
-                from .pipeline import Snapshot
-                snapshot = Snapshot.from_api({
-                    "network_id": "default",
-                    "key": key,
-                    "version": "v1",
-                    "categories": {
-                        "adult": True, "gambling": True, "betting": True, "phishing": True,
-                        "malware": True, "suspicious": True, "ads": True, "crypto": True,
-                        "downloads": True, "social": False, "streaming": False, "gaming": False
-                    },
-                    "rules": [],
-                    "safesearch": True,
-                    "block_doh": True,
-                    "timezone": "Asia/Dhaka",
-                    "schedules": []
-                })
+                return self._refused(request)
 
             decision = self.pipeline.evaluate(qname, snapshot, client_ip=client_ip)
             if decision.action == BLOCKED:
@@ -524,11 +535,15 @@ async def doh_get_default(
     request: Request,
     dns: str = Query(..., description="base64url encoded DNS message"),
 ) -> Response:
+    if settings.require_network_key:
+        return JSONResponse(status_code=401, content={"error": "network_key_required"})
     return await doh_get(settings.default_network_key or "default", request, dns)
 
 
 @app.post("/dns-query", include_in_schema=False)
 async def doh_post_default(request: Request) -> Response:
+    if settings.require_network_key:
+        return JSONResponse(status_code=401, content={"error": "network_key_required"})
     return await doh_post(settings.default_network_key or "default", request)
 
 
@@ -538,6 +553,8 @@ async def doh_get(
     request: Request,
     dns: str = Query(..., description="base64url encoded DNS message"),
 ) -> Response:
+    if settings.require_network_key and network_key in ("default", "local"):
+        return JSONResponse(status_code=401, content={"error": "network_key_required"})
     data = _decode(dns)
     if not data:
         return Response(status_code=400)
@@ -549,6 +566,8 @@ async def doh_get(
 
 @app.post("/dns-query/{network_key}", include_in_schema=False)
 async def doh_post(network_key: str, request: Request) -> Response:
+    if settings.require_network_key and network_key in ("default", "local"):
+        return JSONResponse(status_code=401, content={"error": "network_key_required"})
     data = await request.body()
     if not data or len(data) > MAX_DNS_PACKET_BYTES:
         return Response(status_code=413 if len(data) > MAX_DNS_PACKET_BYTES else 400)

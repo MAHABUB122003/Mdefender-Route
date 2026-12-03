@@ -26,6 +26,9 @@ services:
       - MDEFENDER_RESOLVER_SECRET=${RESOLVER_SECRET:?Set RESOLVER_SECRET in .env.prod}
       - MDEFENDER_UPSTREAM=1.1.1.1
       - MDEFENDER_EVENTS=1
+      - MDEFENDER_NETWORK_KEY=default
+      - MDEFENDER_REQUIRE_KEY=${MDEFENDER_REQUIRE_KEY:-1}
+      - MDEFENDER_REQUIRE_LINKED_IP=${MDEFENDER_REQUIRE_LINKED_IP:-1}
     volumes:
       - ./Datasets:/app/Datasets:ro
     depends_on:

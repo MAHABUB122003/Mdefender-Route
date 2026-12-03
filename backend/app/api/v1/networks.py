@@ -89,3 +89,37 @@ async def preview_client_ip(
 ) -> dict:
     await network_service.get_network(user, network_id)
     return {"data": {"ip": client_ip(request)}}
+
+
+@router.post("/networks/{network_id}/link-ip", response_model=NetworkOut)
+async def link_network_ip(
+    network_id: str,
+    request: Request,
+    user: dict = Depends(current_user),
+) -> dict:
+    rate_limit(request, "network-link-ip", limit=20, window=900)
+    return await network_service.link_ip(user, network_id, client_ip(request))
+
+
+@router.delete("/networks/{network_id}/link-ip", response_model=NetworkOut)
+async def unlink_network_ip(
+    network_id: str,
+    user: dict = Depends(current_user),
+) -> dict:
+    return await network_service.unlink_ip(user, network_id)
+
+
+@router.post("/networks/{network_id}/link-token/rotate", response_model=NetworkOut)
+async def rotate_link_token(
+    network_id: str,
+    request: Request,
+    user: dict = Depends(current_user),
+) -> dict:
+    rate_limit(request, "network-rotate-token", limit=10, window=900)
+    return await network_service.rotate_link_token(user, network_id)
+
+
+@router.api_route("/ddns/{token}", methods=["GET", "POST"])
+async def ddns_update_ip(token: str, request: Request) -> dict:
+    rate_limit(request, "ddns-update", limit=30, window=300)
+    return {"data": await network_service.update_ip_by_ddns_token(token, client_ip(request))}

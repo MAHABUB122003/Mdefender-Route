@@ -201,10 +201,12 @@ export function Dashboard() {
           </div>
         ) : section === "network" && activeNetwork ? (
           <NetworkPanel
+            key={activeNetwork.id}
             network={activeNetwork}
             mode={mode}
             busy={busy}
             onUpdate={update}
+            onSync={upsert}
             onDelete={remove}
             onVerify={verify}
             onSimulate={simulate}

@@ -49,47 +49,83 @@ class SnapshotCache:
             "default": (time.monotonic(), Snapshot.from_api(DEFAULT_POLICY)),
             "local": (time.monotonic(), Snapshot.from_api(DEFAULT_POLICY)),
         }
+        self._ip_cache: dict[str, tuple[float, Snapshot | None]] = {}
         self._client = httpx.AsyncClient(timeout=0.5)
         self.fetch_errors = 0
 
     async def close(self) -> None:
         await self._client.aclose()
 
-    async def get(self, key: str) -> Snapshot | None:
+    @staticmethod
+    def _prune(store: dict[str, tuple[float, Snapshot | None]]) -> None:
+        if len(store) > 50_000:
+            cutoff = time.monotonic() - 60.0
+            for k in [k for k, (ts, _) in store.items() if ts < cutoff]:
+                store.pop(k, None)
+
+    async def _fetch(
+        self,
+        store: dict[str, tuple[float, Snapshot | None]],
+        cache_key: str,
+        path: str,
+        *,
+        allow_default_fallback: bool,
+    ) -> Snapshot | None:
         now = time.monotonic()
-        cached = self._cache.get(key)
+        cached = store.get(cache_key)
         if cached and now - cached[0] < (self.ttl if cached[1] else self.negative_ttl):
             return cached[1]
 
+        self._prune(store)
         try:
             response = await self._client.get(
-                f"{self.base_url}/api/v1/internal/snapshot/{key}",
+                f"{self.base_url}{path}",
                 headers={"X-Resolver-Secret": self.secret},
             )
         except httpx.HTTPError:
             self.fetch_errors += 1
             if cached and cached[1]:
                 return cached[1]  # serve stale rather than drop protection
-            fallback = Snapshot.from_api({**DEFAULT_POLICY, "key": key})
-            self._cache[key] = (now, fallback)
-            return fallback
+            if allow_default_fallback:
+                fallback = Snapshot.from_api({**DEFAULT_POLICY, "key": cache_key})
+                store[cache_key] = (now, fallback)
+                return fallback
+            return None
 
         if response.status_code == 404:
-            self._cache[key] = (now, None)
+            store[cache_key] = (now, None)
             return None
 
         if response.status_code != 200:
             self.fetch_errors += 1
             if cached and cached[1]:
                 return cached[1]
-            fallback = Snapshot.from_api({**DEFAULT_POLICY, "key": key})
-            self._cache[key] = (now, fallback)
-            return fallback
+            if allow_default_fallback:
+                fallback = Snapshot.from_api({**DEFAULT_POLICY, "key": cache_key})
+                store[cache_key] = (now, fallback)
+                return fallback
+            return None
 
         snapshot = Snapshot.from_api(response.json())
-        self._cache[key] = (now, snapshot)
+        store[cache_key] = (now, snapshot)
         return snapshot
+
+    async def get(self, key: str) -> Snapshot | None:
+        return await self._fetch(
+            self._cache,
+            key,
+            f"/api/v1/internal/snapshot/{key}",
+            allow_default_fallback=key in ("default", "local"),
+        )
+
+    async def get_by_ip(self, client_ip: str) -> Snapshot | None:
+        return await self._fetch(
+            self._ip_cache,
+            client_ip,
+            f"/api/v1/internal/snapshot-by-ip/{client_ip}",
+            allow_default_fallback=False,
+        )
 
     @property
     def size(self) -> int:
-        return len(self._cache)
+        return len(self._cache) + len(self._ip_cache)

@@ -218,6 +218,14 @@ export const api = {
 
   simulateProbe: (id) => request(`/networks/${id}/verify/simulate`, { method: "POST" }),
 
+  previewClientIp: (id) => request(`/networks/${id}/client-ip`),
+
+  linkNetworkIp: (id) => request(`/networks/${id}/link-ip`, { method: "POST" }),
+
+  unlinkNetworkIp: (id) => request(`/networks/${id}/link-ip`, { method: "DELETE" }),
+
+  rotateLinkToken: (id) => request(`/networks/${id}/link-token/rotate`, { method: "POST" }),
+
   // ---------------------------------------------------------------- filtering
   overview: (id, range = "24h") => request(`/networks/${id}/overview?range=${range}`),
 

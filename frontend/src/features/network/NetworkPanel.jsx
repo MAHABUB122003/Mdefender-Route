@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { AlertTriangle, CheckCircle2, CircleDashed, Clock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, CircleDashed, Clock, Link2, RefreshCw, Unlink } from "lucide-react";
 import { Button } from "../../components/ui/Button";
 import { Badge } from "../../components/ui/Badge";
 import { CopyField, Panel, StatusPill } from "../../components/app/ui";
+import { api } from "../../lib/api";
 import { cn } from "../../lib/cn";
 
 const ENFORCEMENT_LABEL = {
@@ -49,6 +50,7 @@ function Toggle({ checked, onChange, label, hint }) {
 export function NetworkPanel({
   network,
   onUpdate,
+  onSync,
   onDelete,
   onVerify,
   onSimulate,
@@ -58,6 +60,70 @@ export function NetworkPanel({
   const [saveState, setSaveState] = useState("idle");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [detectedIp, setDetectedIp] = useState(null);
+  const [ipBusy, setIpBusy] = useState(false);
+  const [ipError, setIpError] = useState(null);
+  const [ipNotice, setIpNotice] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .previewClientIp(network.id)
+      .then((res) => {
+        if (active) setDetectedIp(res?.data?.ip ?? null);
+      })
+      .catch(() => {
+        if (active) setDetectedIp(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [network.id]);
+
+  const linkCurrentIp = async () => {
+    setIpBusy(true);
+    setIpError(null);
+    setIpNotice(null);
+    try {
+      const updated = await api.linkNetworkIp(network.id);
+      onSync?.(updated);
+      setIpNotice(`Authorised IP ${updated.linked_ip} for plain port 53 queries.`);
+    } catch (apiError) {
+      setIpError(apiError.message);
+    } finally {
+      setIpBusy(false);
+    }
+  };
+
+  const unlinkCurrentIp = async () => {
+    setIpBusy(true);
+    setIpError(null);
+    setIpNotice(null);
+    try {
+      const updated = await api.unlinkNetworkIp(network.id);
+      onSync?.(updated);
+      setIpNotice("Router IP unlinked. Use Encrypted DoH or re-link your IP.");
+    } catch (apiError) {
+      setIpError(apiError.message);
+    } finally {
+      setIpBusy(false);
+    }
+  };
+
+  const rotateToken = async () => {
+    setIpBusy(true);
+    setIpError(null);
+    setIpNotice(null);
+    try {
+      const updated = await api.rotateLinkToken(network.id);
+      onSync?.(updated);
+      setIpNotice("DDNS auto-update URL rotated. Previous URL is now revoked.");
+    } catch (apiError) {
+      setIpError(apiError.message);
+    } finally {
+      setIpBusy(false);
+    }
+  };
 
   const settings = network.settings ?? { safesearch: true, block_doh: false, logging_days: 7 };
   const checks = network.verification.checks ?? [];
@@ -145,10 +211,98 @@ export function NetworkPanel({
               ) : null}
             </div>
             <p className="mt-4 border-t border-line pt-3 text-[0.75rem] leading-relaxed text-muted">
-              The router pair is shared by every network in this region. Queries are
-              attributed to you by the network key, not the address — which is why
-              the key must stay private.
+              The router pair is shared by every network in this region. Port 53 uses your
+              linked router IP below (or use the private Encrypted DoH URL above).
             </p>
+          </Panel>
+
+          <Panel
+            title="Router IP authorisation"
+            action={
+              <Badge variant={network.linked_ip ? "signal" : "neutral"}>
+                {network.linked_ip ? "linked" : "not linked"}
+              </Badge>
+            }
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xs border border-line bg-paper px-3.5 py-3">
+                <div>
+                  <p className="font-mono text-[0.5625rem] uppercase tracking-[0.12em] text-faint">
+                    Authorised IPv4 / IPv6 for port 53
+                  </p>
+                  <p className="mt-1 font-mono text-[0.875rem] text-ink">
+                    {network.linked_ip || "No IP linked yet"}
+                  </p>
+                  {detectedIp ? (
+                    <p className="mt-1 text-[0.6875rem] text-muted">
+                      Your current IP:{" "}
+                      <span className="font-mono text-ink-soft">{detectedIp}</span>
+                      {network.linked_ip && network.linked_ip !== detectedIp
+                        ? " (differs from linked IP — click Link to update)"
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    onClick={linkCurrentIp}
+                    loading={ipBusy}
+                  >
+                    <Link2 size={13} aria-hidden="true" />
+                    {network.linked_ip ? "Link current IP" : "Link my router IP"}
+                  </Button>
+                  {network.linked_ip ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={unlinkCurrentIp}
+                      disabled={ipBusy}
+                    >
+                      <Unlink size={13} aria-hidden="true" />
+                      Unlink
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              {ipError ? (
+                <p className="rounded-xs border border-danger/30 bg-danger-soft px-3 py-2 text-[0.75rem] text-danger" role="alert">
+                  {ipError}
+                </p>
+              ) : null}
+              {ipNotice ? (
+                <p className="rounded-xs border border-signal/30 bg-signal-soft px-3 py-2 text-[0.75rem] text-signal" role="status">
+                  {ipNotice}
+                </p>
+              ) : null}
+
+              {network.ddns_url ? (
+                <div className="space-y-2 border-t border-line pt-4">
+                  <CopyField
+                    label="Dynamic IP auto-update URL (DDNS)"
+                    value={network.ddns_url}
+                    hint="Use in your router's Custom DDNS or a cron script to re-link automatically when your ISP changes your IP."
+                  />
+                  <div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={rotateToken}
+                      disabled={ipBusy}
+                    >
+                      <RefreshCw size={12} aria-hidden="true" />
+                      Rotate update URL
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              <p className="border-t border-line pt-3 text-[0.6875rem] leading-relaxed text-muted">
+                Strict SaaS security: unregistered IP addresses receive REFUSED on port 53 so strangers cannot free-ride or hijack your rules. Only one network can own a given public IP at a time.
+              </p>
+            </div>
           </Panel>
 
           <Panel

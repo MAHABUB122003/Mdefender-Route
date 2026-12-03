@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 import secrets
 from datetime import UTC, datetime
 from typing import Any
@@ -38,6 +39,8 @@ NETWORK_FIELDS = (
     "created_at",
     "updated_at",
     "last_seen_at",
+    "linked_ip",
+    "linked_ip_updated_at",
 )
 
 
@@ -51,6 +54,17 @@ def _limit_for(plan: str) -> int:
 
 def _new_key() -> str:
     return f"net_{secrets.token_hex(5)}"
+
+
+def _new_link_token() -> str:
+    return f"lnk_{secrets.token_urlsafe(24)}"
+
+
+def _ddns_url(link_token: str | None) -> str | None:
+    if not link_token:
+        return None
+    base = settings.public_app_url.rstrip("/")
+    return f"{base}{settings.api_prefix}/ddns/{link_token}"
 
 
 def build_dns_identity(key: str) -> dict[str, Any]:
@@ -79,6 +93,7 @@ def public_network(network: dict[str, Any]) -> dict[str, Any]:
     payload["family_mode"] = network.get("family_mode", "balanced")
     payload["device_count"] = network.get("device_count", 0)
     payload["queries_today"] = network.get("queries_today", 0)
+    payload["ddns_url"] = _ddns_url(network.get("link_token"))
     return payload
 
 
@@ -148,6 +163,9 @@ async def create_network(user: dict[str, Any], payload: NetworkCreate) -> dict[s
         "last_seen_at": None,
         "device_count": 0,
         "queries_today": 0,
+        "linked_ip": None,
+        "linked_ip_updated_at": None,
+        "link_token": _new_link_token(),
     }
 
     await store.create_network(network)
@@ -211,6 +229,73 @@ async def delete_network(user: dict[str, Any], network_id: str) -> None:
     store = get_store()
     await _owned_network(user, network_id)
     await store.delete_network(network_id)
+
+
+def _validate_client_ip(raw_ip: str) -> str:
+    try:
+        return str(ipaddress.ip_address(raw_ip.strip()))
+    except ValueError as exc:
+        raise ApiError("INVALID_IP", "Could not detect a valid client IP address.", status=400) from exc
+
+
+async def _bind_network_ip(store: Any, network: dict[str, Any], ip: str) -> dict[str, Any]:
+    clean_ip = _validate_client_ip(ip)
+    existing = await store.get_network_by_linked_ip(clean_ip)
+    if existing and existing["id"] != network["id"]:
+        raise ApiError(
+            "IP_ALREADY_LINKED",
+            "This IP address is already linked to another network. If your ISP shares IPs (CGNAT), use Encrypted DoH instead.",
+            status=409,
+        )
+    now = _now()
+    patch: dict[str, Any] = {
+        "linked_ip": clean_ip,
+        "linked_ip_updated_at": now,
+        "updated_at": now,
+    }
+    if not network.get("link_token"):
+        patch["link_token"] = _new_link_token()
+    updated = await store.update_network(network["id"], patch)
+    return public_network(updated or {**network, **patch})
+
+
+async def link_ip(user: dict[str, Any], network_id: str, ip: str) -> dict[str, Any]:
+    store = get_store()
+    network = await _owned_network(user, network_id)
+    return await _bind_network_ip(store, network, ip)
+
+
+async def unlink_ip(user: dict[str, Any], network_id: str) -> dict[str, Any]:
+    store = get_store()
+    network = await _owned_network(user, network_id)
+    now = _now()
+    patch = {"linked_ip": None, "linked_ip_updated_at": None, "updated_at": now}
+    updated = await store.update_network(network["id"], patch)
+    return public_network(updated or {**network, **patch})
+
+
+async def rotate_link_token(user: dict[str, Any], network_id: str) -> dict[str, Any]:
+    store = get_store()
+    network = await _owned_network(user, network_id)
+    patch = {"link_token": _new_link_token(), "updated_at": _now()}
+    updated = await store.update_network(network["id"], patch)
+    return public_network(updated or {**network, **patch})
+
+
+async def update_ip_by_ddns_token(token: str, ip: str) -> dict[str, Any]:
+    if not token or not token.startswith("lnk_"):
+        raise ApiError("INVALID_DDNS_TOKEN", "Invalid network update token.", status=401)
+    store = get_store()
+    network = await store.get_network_by_link_token(token)
+    if not network:
+        raise ApiError("INVALID_DDNS_TOKEN", "Invalid or rotated network update token.", status=401)
+    updated = await _bind_network_ip(store, network, ip)
+    return {
+        "network_id": updated["id"],
+        "network_name": updated["name"],
+        "linked_ip": updated["linked_ip"],
+        "updated_at": updated["linked_ip_updated_at"],
+    }
 
 
 async def start_verification(user: dict[str, Any], network_id: str) -> dict[str, Any]:

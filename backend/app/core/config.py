@@ -51,7 +51,7 @@ class Settings(BaseSettings):
 
     # CORS & Trusted Proxies
     cors_origins: str = "http://localhost:5173,http://localhost:4173,http://localhost:7642"
-    trusted_proxies: str = "127.0.0.1,::1,testclient"
+    trusted_proxies: str = "127.0.0.1,::1,172.16.0.0/12,10.0.0.0/8,testclient"
 
     # Development helpers
     expose_dev_tokens: bool = False

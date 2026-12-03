@@ -27,6 +27,14 @@ async def snapshot(
     return await filtering_service.snapshot(network_key)
 
 
+@router.get("/snapshot-by-ip/{client_ip}", response_model=Snapshot)
+async def snapshot_by_ip(
+    client_ip: str, x_resolver_secret: str | None = Header(default=None)
+) -> dict:
+    _authorise(x_resolver_secret)
+    return await filtering_service.snapshot_by_ip(client_ip)
+
+
 @router.post("/events", status_code=status.HTTP_202_ACCEPTED)
 async def ingest(
     batch: EventBatch, x_resolver_secret: str | None = Header(default=None)
