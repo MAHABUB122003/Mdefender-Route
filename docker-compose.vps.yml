@@ -1,0 +1,74 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: mdefender-route-mongo
+    restart: unless-stopped
+    volumes:
+      - mdefender_route_mongo_prod:/data/db
+
+  engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.engine
+    container_name: mdefender-route-engine
+    restart: unless-stopped
+    ports:
+      - "53:53/udp"
+      - "53:53/tcp"
+      - "127.0.0.1:8053:8053"
+    environment:
+      - MDEFENDER_UDP_HOST=0.0.0.0
+      - MDEFENDER_UDP_PORT=53
+      - MDEFENDER_DOH_HOST=0.0.0.0
+      - MDEFENDER_DOH_PORT=8053
+      - MDEFENDER_BACKEND=http://backend:8001
+      - MDEFENDER_RESOLVER_SECRET=${RESOLVER_SECRET:?Set RESOLVER_SECRET in .env.prod}
+      - MDEFENDER_UPSTREAM=1.1.1.1
+      - MDEFENDER_EVENTS=1
+    volumes:
+      - ./Datasets:/app/Datasets:ro
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: mdefender-route-backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8011:8001"
+    environment:
+      - ENV=production
+      - PUBLIC_APP_URL=${PUBLIC_APP_URL:-https://mdefender-route.crafix.tech}
+      - SECRET_KEY=${SECRET_KEY:?Set SECRET_KEY (>=32 chars) in .env.prod}
+      - RESOLVER_SECRET=${RESOLVER_SECRET:?Set RESOLVER_SECRET (>=24 chars) in .env.prod}
+      - ENGINE_URL=http://engine:8053
+      - STORE_BACKEND=mongo
+      - MONGO_URI=mongodb://mongo:27017
+      - MONGO_DB=mdefender_route
+      - RESOLVER_IPV4=${RESOLVER_IPV4:-217.15.170.82}
+      - RESOLVER_IPV4_SECONDARY=${RESOLVER_IPV4_SECONDARY:-217.15.170.82}
+      - RESOLVER_DOH_HOST=${RESOLVER_DOH_HOST:-mdefender-route.crafix.tech}
+      - RESOLVER_DOT_HOST=${RESOLVER_DOT_HOST:-mdefender-route.crafix.tech}
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://mdefender-route.crafix.tech,http://mdefender-route.crafix.tech}
+      - EXPOSE_DEV_TOKENS=${EXPOSE_DEV_TOKENS:-true}
+    volumes:
+      - ./Datasets:/app/Datasets
+    depends_on:
+      - mongo
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mdefender-route-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5174:80"
+    depends_on:
+      - backend
+      - engine
+
+volumes:
+  mdefender_route_mongo_prod:
