@@ -323,6 +323,24 @@ def test_benchmark_threat_domains_and_safe_guards():
         assert decision.action == ALLOWED, f"{safe_domain} falsely blocked ({decision.layer}: {decision.reason})"
 
 
+def test_vpn_and_antibypass_policy_toggle():
+    vpn_domains = [
+        "nordvpn.com", "node.protonvpn.net", "express-speed.net",
+        "shark-services.com", "bearware.com", "psi.cachefly.net",
+        "inithcs.com", "croxyproxy.com", "dns.google",
+    ]
+    off_snap = snapshot(categories={**CATEGORIES, "vpn": False}, block_doh=False)
+    for d in vpn_domains:
+        assert pipeline.evaluate(d, off_snap).action == ALLOWED
+
+    on_snap = snapshot(categories={**CATEGORIES, "vpn": True}, block_doh=True)
+    for d in vpn_domains:
+        dec = pipeline.evaluate(d, on_snap)
+        assert dec.action == BLOCKED, f"{d} bypassed VPN shield"
+        assert dec.layer == "L5_ANTI_BYPASS"
+
+
+
 
 
 

@@ -141,11 +141,12 @@ SIGNATURES: dict[str, str] = {
     "push4web.com": "ads",
     "pushmonetize.net": "ads",
     "push-alert.net": "ads",
-    # facebook ad tracking / audience network
+    # facebook / social ad tracking / audience network
     "pixel.facebook.com": "ads",
     "an.facebook.com": "ads",
     "ads.facebook.com": "ads",
     "tr.facebook.com": "ads",
+    "ads-api.x.com": "ads",
     # crypto mining / drainer scams
     "coinhive.com": "crypto",
     "crypto-loot.com": "crypto",
@@ -1013,17 +1014,17 @@ DOH_ENDPOINTS = {
 VPN_BYPASS_ENDPOINTS = {
     # Top Consumer VPN Apps (Handshake & API domains)
     "turbovpn.com", "turbovpn.co", "turbospeed.io", "api.turbovpn.co",
-    "protonvpn.com", "protonvpn.ch", "api.protonvpn.ch", "account.protonvpn.com",
+    "protonvpn.com", "protonvpn.ch", "protonvpn.net", "node.protonvpn.net", "api.protonvpn.ch", "account.protonvpn.com", "api.protonmail.ch", "vpn-api.proton.me",
     "cloudflareclient.com", "warp.cloudflareclient.com", "engage.cloudflareclient.com",
-    "psiphon.ca", "psiphon3.com", "psiphon.me", "psiphon-network.com",
+    "psiphon.ca", "psiphon3.com", "psiphon.me", "psiphon-network.com", "psi.cachefly.net",
     "supervpn.org", "supervpn.net", "thundervpn.net", "thundervpn.io", "fastvpn.io",
-    "nordvpn.com", "nordvpn.net", "api.nordvpn.com", "nordcdn.com",
-    "expressvpn.com", "expressvpn.net", "expinvpn.com", "xv-api.com",
-    "surfshark.com", "surfshark.net", "api.surfshark.com",
-    "hotspotshield.com", "anchorfree.com", "af-api.com",
+    "nordvpn.com", "nordvpn.net", "api.nordvpn.com", "nordcdn.com", "zwyr157wwiu6eior.com",
+    "expressvpn.com", "expressvpn.net", "expinvpn.com", "xv-api.com", "express-speed.net",
+    "surfshark.com", "surfshark.net", "api.surfshark.com", "shark-services.com",
+    "hotspotshield.com", "anchorfree.com", "af-api.com", "hsselite.com", "inithcs.com",
     "windscribe.com", "assets.windscribe.com", "api.windscribe.com",
     "betternet.co", "api.betternet.co", "betterlink.me",
-    "tunnelbear.com", "api.tunnelbear.com",
+    "tunnelbear.com", "api.tunnelbear.com", "bearware.com",
     "hola.org", "holavpn.com", "api.hola.org",
     "mullvad.net", "api.mullvad.net",
     "urban-vpn.com", "urbanvpn.com",
@@ -1044,6 +1045,7 @@ VPN_BYPASS_ENDPOINTS = {
     "whoer.net", "proxyium.com", "zalmos.com", "filterbypass.me",
     "anonymouse.org", "proxfree.com", "vpnbook.com", "vpnbook.org",
     "megaproxy.com", "newipnow.com", "proxify.com", "weboproxy.com", "genmirror.com",
+    "zend2.com", "dontfilter.us", "vpnunlimited.com", "vpnsuper.com",
     # Tor bootstrap gateways
     "torproject.org", "bridges.torproject.org", "torproject.net",
 }
