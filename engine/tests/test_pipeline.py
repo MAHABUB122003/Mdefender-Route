@@ -288,5 +288,40 @@ def test_ml_zero_day_detection_integration():
     assert "AI classifier confidence" in d.reason
 
 
+def test_benchmark_threat_domains_and_safe_guards():
+    snap = snapshot()
+
+    blocked_expected = [
+        # Gambling & BD betting mirrors
+        "jetbuzz.com", "jaya9.com", "ng88b.com", "nagad88.com", "babu88bdt.com",
+        "1winbangladesh.com", "mostplay.vip", "krikaya.io", "darazplay.vip",
+        "mcbangladesh.org", "banglabet.net", "pokerqq.net", "1xbet.com",
+        "melbet.com", "bet365.com", "1xbet-sports.com", "betwinner.com",
+        "mostbet.com", "parimatch.com",
+        # Adult & regional explicit
+        "banglachotix.com", "banglachoti.uk", "chotimela.com", "bangladesh.xxx.com",
+        "livejasmin.com", "chaturbate.com", "flirt4free.com", "bongacams.com",
+        # Major Ad networks
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+        "googletagservices.com", "2mdn.net", "adnxs.com", "adsrvr.org",
+        "criteo.com", "criteo.net", "openx.net", "pubmatic.com",
+        "rubiconproject.com", "taboola.com", "outbrain.com", "adcolony.com",
+        "applovin.com", "unityads.unity3d.com", "vungle.com",
+        # Malware & phishing filter verification canaries
+        "malware.testcategory.com", "phishing.testcategory.com",
+        "maliciousdomainprotection.filterdns.net", "malware.filterdns.net",
+        "phishing.filterdns.net",
+    ]
+    for domain in blocked_expected:
+        decision = pipeline.evaluate(domain, snap)
+        assert decision.action == BLOCKED, f"{domain} was allowed ({decision.layer}: {decision.reason})"
+
+    # Ensure legitimate commerce/sports/corporate domains remain allowed (no overblocking)
+    for safe_domain in ("daraz.com.bd", "triplefive.com", "cricbuzz.com", "crickets.tv"):
+        decision = pipeline.evaluate(safe_domain, snap)
+        assert decision.action == ALLOWED, f"{safe_domain} falsely blocked ({decision.layer}: {decision.reason})"
+
+
+
 
 
