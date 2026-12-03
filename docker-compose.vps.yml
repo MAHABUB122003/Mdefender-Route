@@ -2,6 +2,7 @@ services:
   mongo:
     image: mongo:7
     container_name: mdefender-route-mongo
+    profiles: ["local-mongo"]
     restart: unless-stopped
     volumes:
       - mdefender_route_mongo_prod:/data/db
@@ -45,8 +46,8 @@ services:
       - RESOLVER_SECRET=${RESOLVER_SECRET:?Set RESOLVER_SECRET (>=24 chars) in .env.prod}
       - ENGINE_URL=http://engine:8053
       - STORE_BACKEND=mongo
-      - MONGO_URI=mongodb://mongo:27017
-      - MONGO_DB=mdefender_route
+      - MONGO_URI=${MONGO_URI:?Set MONGO_URI in .env.prod}
+      - MONGO_DB=${MONGO_DB:-mdefender_route}
       - RESOLVER_IPV4=${RESOLVER_IPV4:-217.15.170.82}
       - RESOLVER_IPV4_SECONDARY=${RESOLVER_IPV4_SECONDARY:-217.15.170.82}
       - RESOLVER_DOH_HOST=${RESOLVER_DOH_HOST:-mdefender-route.crafix.tech}
@@ -55,8 +56,6 @@ services:
       - EXPOSE_DEV_TOKENS=${EXPOSE_DEV_TOKENS:-true}
     volumes:
       - ./Datasets:/app/Datasets
-    depends_on:
-      - mongo
 
   frontend:
     build:
