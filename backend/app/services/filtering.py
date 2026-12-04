@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -119,9 +120,11 @@ async def update_apps(
 # ---------------------------------------------------------------- snapshot
 async def _build_snapshot(network: dict[str, Any], network_key: str) -> dict[str, Any]:
     store = get_store()
-    rules = await store.list_rules(network["id"])
-    schedules = await store.list_schedules(network["id"])
-    devices = await store.list_devices(network["id"])
+    rules, schedules, devices = await asyncio.gather(
+        store.list_rules(network["id"]),
+        store.list_schedules(network["id"]),
+        store.list_devices(network["id"]),
+    )
     paused_devices = [d["ip"] for d in devices if d.get("paused") and d.get("ip")]
     categories = network.get("categories") or DEFAULT_CATEGORIES
     settings = network.get("settings") or {}

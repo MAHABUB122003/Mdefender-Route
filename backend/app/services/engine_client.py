@@ -22,7 +22,7 @@ async def health(timeout: float = 1.5) -> dict[str, Any] | None:
 
 
 async def inspect(
-    network_key: str, domain: str, timeout: float = 4.0
+    network_key: str, domain: str, timeout: float = 6.0
 ) -> dict[str, Any] | None:
     try:
         async with httpx.AsyncClient(timeout=timeout) as client:
@@ -34,6 +34,13 @@ async def inspect(
     except httpx.HTTPError:
         return None
 
+    if response.status_code == 404:
+        try:
+            payload = response.json()
+            if isinstance(payload, dict):
+                return payload
+        except ValueError:
+            return None
     if response.status_code != 200:
         return None
     return response.json()

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Circle, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Circle, Link2, X } from "lucide-react";
 import { Button } from "../ui/Button";
 import { CopyField, StatusPill } from "./ui";
 import { Alert, Field, TextInput } from "../auth/Field";
@@ -25,9 +25,82 @@ const TIMEZONES = [
 
 const STEPS = ["Network", "Router", "DNS", "Verify"];
 
+const DEFAULT_ROUTERS = [
+  {
+    id: "tp-link",
+    name: "TP-Link",
+    enforcement: "Domain filtering",
+    menu_path: "Advanced → Network → Internet → Advanced",
+    notes: [
+      "Some ISP-supplied TP-Link builds hide the DNS fields. Update the firmware first.",
+      "Deco mesh uses the same WAN DNS page; change it on the primary node only.",
+    ],
+  },
+  {
+    id: "tenda",
+    name: "Tenda",
+    enforcement: "Domain filtering",
+    menu_path: "Internet Settings → DNS Settings",
+    notes: [
+      "On several Tenda firmwares the DNS fields appear only after selecting “Static IP”.",
+      "If the WAN type is DHCP and DNS is greyed out, set it on the LAN DHCP page instead.",
+    ],
+  },
+  {
+    id: "netgear",
+    name: "Netgear",
+    enforcement: "Domain filtering",
+    menu_path: "Internet Setup → Domain Name Server (DNS) Address",
+    notes: [
+      "Orbi places the setting under Internet Setup on the main router, not on satellites.",
+    ],
+  },
+  {
+    id: "asus",
+    name: "ASUS",
+    enforcement: "Domain + encrypted DNS",
+    menu_path: "WAN → Internet Connection → DNS Server",
+    notes: [
+      "ASUS supports DNS-over-TLS, which encrypts the lookup between the router and us.",
+      "AiMesh applies the WAN DNS of the primary router to the whole mesh.",
+    ],
+  },
+  {
+    id: "mikrotik",
+    name: "MikroTik",
+    enforcement: "Advanced enforcement",
+    menu_path: "IP → DNS",
+    notes: [
+      "RouterOS 7 supports DNS-over-HTTPS and firewall rules that close encrypted-DNS bypasses.",
+      "Disable “Allow Remote Requests” unless you intend to run a resolver.",
+    ],
+  },
+  {
+    id: "openwrt",
+    name: "OpenWrt",
+    enforcement: "Full enforcement",
+    menu_path: "Network → Interfaces → WAN → Advanced Settings",
+    notes: [
+      "OpenWrt can run the optional agent for per-device enforcement.",
+      "Install the https-dns-proxy package to use DoH.",
+    ],
+  },
+  {
+    id: "other",
+    name: "Other router",
+    enforcement: "Domain filtering",
+    menu_path: "WAN / Internet / DHCP settings",
+    notes: [
+      "If the router is locked by the ISP, set the DNS on a router behind it or use DoH on the devices.",
+      "Changing the LAN DHCP DNS only works for clients that accept it; the WAN setting is what matters.",
+    ],
+  },
+];
+
 export function NetworkWizard({ open, onClose, onCreated, mode = "simple", initialRouter = "" }) {
   const [step, setStep] = useState(0);
-  const [routers, setRouters] = useState([]);
+  const [routers, setRouters] = useState(DEFAULT_ROUTERS);
+  const [catalogFallback, setCatalogFallback] = useState(false);
   const [values, setValues] = useState({
     name: "",
     type: "home",
@@ -39,13 +112,28 @@ export function NetworkWizard({ open, onClose, onCreated, mode = "simple", initi
   const [errors, setErrors] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkStatus, setLinkStatus] = useState(null);
 
   useEffect(() => {
     if (!open) return;
+    let active = true;
     api
       .routers()
-      .then((payload) => setRouters(payload.data ?? []))
-      .catch(() => setRouters([]));
+      .then((payload) => {
+        if (!active) return;
+        const list = Array.isArray(payload?.data) && payload.data.length > 0 ? payload.data : DEFAULT_ROUTERS;
+        setRouters(list);
+        setCatalogFallback(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setRouters((current) => (current.length > 0 ? current : DEFAULT_ROUTERS));
+        setCatalogFallback(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [open]);
 
   if (!open) return null;
@@ -127,6 +215,23 @@ export function NetworkWizard({ open, onClose, onCreated, mode = "simple", initi
       setError(apiError.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const linkRouterIp = async () => {
+    if (!network) return;
+    setLinkBusy(true);
+    setLinkStatus(null);
+    setError(null);
+    try {
+      const updated = await api.linkNetworkIp(network.id);
+      setNetwork(updated);
+      onCreated?.(updated);
+      setLinkStatus(`Authorised ${updated.linked_ip} for port 53 queries.`);
+    } catch (apiError) {
+      setError(apiError.message);
+    } finally {
+      setLinkBusy(false);
     }
   };
 
@@ -270,6 +375,12 @@ export function NetworkWizard({ open, onClose, onCreated, mode = "simple", initi
                 menu path and to set the enforcement level you can actually reach.
               </p>
 
+              {catalogFallback ? (
+                <p className="mt-2 text-[0.75rem] text-muted">
+                  Loaded offline router list (API catalog unavailable — selection still works normally).
+                </p>
+              ) : null}
+
               <fieldset className="mt-5">
                 <legend className="sr-only">Router brand</legend>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -363,6 +474,31 @@ export function NetworkWizard({ open, onClose, onCreated, mode = "simple", initi
                     <CopyField label="IPv6 secondary" value={network.dns.ipv6_secondary} />
                   </>
                 ) : null}
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xs border border-line bg-paper-raised px-4 py-3">
+                <div>
+                  <p className="text-[0.8125rem] font-medium text-ink">
+                    Authorise this router&apos;s IP for port 53
+                  </p>
+                  <p className="mt-0.5 text-[0.75rem] text-muted">
+                    {network.linked_ip
+                      ? `Linked IP: ${network.linked_ip}`
+                      : "Plain port 53 DNS requires linking your router IP once (or use Encrypted DoH above)."}
+                  </p>
+                  {linkStatus ? (
+                    <p className="mt-1 text-[0.75rem] text-signal">{linkStatus}</p>
+                  ) : null}
+                </div>
+                <Button
+                  size="sm"
+                  variant={network.linked_ip ? "secondary" : "primary"}
+                  onClick={linkRouterIp}
+                  loading={linkBusy}
+                >
+                  <Link2 size={13} aria-hidden="true" />
+                  {network.linked_ip ? "Re-link current IP" : "Link my router IP"}
+                </Button>
               </div>
 
               <p className="mt-4 text-[0.75rem] leading-relaxed text-muted">

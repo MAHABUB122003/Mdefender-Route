@@ -41,18 +41,25 @@ export function PoliciesPanel({ network }) {
   const [categories, setCategories] = useState([]);
   const [schedules, setSchedules] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   const load = useCallback(async () => {
     if (!network) return;
-    const [ruleList, categoryList, scheduleList] = await Promise.all([
-      api.rules(network.id),
-      api.categories(network.id),
-      api.schedules(network.id),
-    ]);
-    setRules(ruleList);
-    setCategories(categoryList);
-    setSchedules(scheduleList);
-    setLoading(false);
+    try {
+      const [ruleList, categoryList, scheduleList] = await Promise.all([
+        api.rules(network.id),
+        api.categories(network.id),
+        api.schedules(network.id),
+      ]);
+      setRules(ruleList);
+      setCategories(categoryList);
+      setSchedules(scheduleList);
+      setError(null);
+    } catch (apiError) {
+      setError(apiError.message);
+    } finally {
+      setLoading(false);
+    }
   }, [network]);
 
   useEffect(() => {
@@ -66,6 +73,14 @@ export function PoliciesPanel({ network }) {
         <p className="py-6 text-center text-[0.8125rem] text-muted">
           Add a network to review its policy.
         </p>
+      </Panel>
+    );
+  }
+
+  if (error) {
+    return (
+      <Panel title="Policies">
+        <p className="py-4 text-[0.8125rem] text-danger">{error}</p>
       </Panel>
     );
   }

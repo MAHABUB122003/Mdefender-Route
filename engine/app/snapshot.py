@@ -50,7 +50,7 @@ class SnapshotCache:
             "local": (time.monotonic(), Snapshot.from_api(DEFAULT_POLICY)),
         }
         self._ip_cache: dict[str, tuple[float, Snapshot | None]] = {}
-        self._client = httpx.AsyncClient(timeout=0.5)
+        self._client = httpx.AsyncClient(timeout=3.0)
         self.fetch_errors = 0
 
     async def close(self) -> None:
