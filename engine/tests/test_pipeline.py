@@ -340,6 +340,15 @@ def test_vpn_and_antibypass_policy_toggle():
         assert dec.layer == "L5_ANTI_BYPASS"
 
 
+def test_app_blocker_blocks_youtube_and_facebook_mobile_endpoints():
+    snap = snapshot(blocked_apps=["youtube", "facebook"], safesearch=False)
+    for d in ("youtube.com", "youtubei.googleapis.com", "googlevideo.com", "messenger.com", "fb.com"):
+        dec = pipeline.evaluate(d, snap)
+        assert dec.action == BLOCKED, f"{d} bypassed App Blocker"
+        assert dec.layer == "L2_APP_BLOCK"
+    assert pipeline.evaluate("fonts.googleapis.com", snap).action == ALLOWED
+
+
 
 
 

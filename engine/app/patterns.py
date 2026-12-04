@@ -394,8 +394,11 @@ APP_REGISTRY: dict[str, dict] = {
         "category": "social",
         "domains": {
             "facebook.com",
+            "fb.com",
             "fbcdn.net",
             "fbsbx.com",
+            "messenger.com",
+            "m.me",
         },
     },
     "youtube": {
@@ -403,10 +406,13 @@ APP_REGISTRY: dict[str, dict] = {
         "category": "streaming",
         "domains": {
             "youtube.com",
+            "m.youtube.com",
+            "music.youtube.com",
             "ytimg.com",
             "googlevideo.com",
             "youtu.be",
             "youtube-nocookie.com",
+            "youtubei.googleapis.com",
         },
     },
     "discord": {
