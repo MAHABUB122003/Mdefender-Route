@@ -64,6 +64,7 @@ export function NetworkPanel({
   const [ipBusy, setIpBusy] = useState(false);
   const [ipError, setIpError] = useState(null);
   const [ipNotice, setIpNotice] = useState(null);
+  const [mikrotikVer, setMikrotikVer] = useState("v7");
 
   useEffect(() => {
     let active = true;
@@ -127,6 +128,29 @@ export function NetworkPanel({
 
   const settings = network.settings ?? { safesearch: true, block_doh: false, logging_days: 7 };
   const checks = network.verification.checks ?? [];
+  const ddnsSyncLine = network.ddns_url
+    ? `/tool fetch url="${network.ddns_url}" keep-result=no`
+    : "# Link your router IP in the card above to generate DDNS auto-sync";
+  const mikrotikScript =
+    mikrotikVer === "v7"
+      ? [
+          "# MDefender Route — MikroTik RouterOS 7 (Encrypted DoH + IP sync)",
+          ddnsSyncLine,
+          `/ip dns set servers=${network.dns.primary},${network.dns.secondary} use-doh-server="${network.dns.doh_url}" verify-doh-cert=yes allow-remote-requests=yes`,
+          "/ip dns cache flush",
+        ].join("\n")
+      : [
+          "# MDefender Route — MikroTik RouterOS 6 (Port 53 + 5m Auto-DDNS)",
+          `/ip dns set servers=${network.dns.primary},${network.dns.secondary} allow-remote-requests=yes`,
+          ddnsSyncLine,
+          ...(network.ddns_url
+            ? [
+                '/system scheduler remove [find name="mdefender-ddns"]',
+                `/system scheduler add name="mdefender-ddns" interval=5m on-event="/tool fetch url=\\"${network.ddns_url}\\" keep-result=no"`,
+              ]
+            : []),
+          "/ip dns cache flush",
+        ].join("\n");
 
   const patchSettings = async (next) => {
     setSaveState("saving");
@@ -302,6 +326,42 @@ export function NetworkPanel({
               <p className="border-t border-line pt-3 text-[0.6875rem] leading-relaxed text-muted">
                 Strict SaaS security: unregistered IP addresses receive REFUSED on port 53 so strangers cannot free-ride or hijack your rules. Only one network can own a given public IP at a time.
               </p>
+            </div>
+          </Panel>
+
+          <Panel
+            title="MikroTik 1-click terminal script"
+            action={
+              <div className="inline-flex rounded-xs border border-line bg-paper p-0.5">
+                {[
+                  { id: "v7", label: "RouterOS 7 (DoH)" },
+                  { id: "v6", label: "RouterOS 6 (DDNS)" },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setMikrotikVer(tab.id)}
+                    className={cn(
+                      "rounded-xs px-2 py-1 font-mono text-[0.5625rem] uppercase tracking-[0.08em] transition-colors",
+                      mikrotikVer === tab.id ? "bg-ink text-paper" : "text-muted hover:text-ink",
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            <div className="space-y-3">
+              <CopyField
+                label={mikrotikVer === "v7" ? "Paste in WinBox / Terminal (RouterOS 7+)" : "Paste in WinBox / Terminal (RouterOS 6)"}
+                value={mikrotikScript}
+                hint={
+                  mikrotikVer === "v7"
+                    ? "Configures encrypted DNS-over-HTTPS tied directly to your network key and registers your IP."
+                    : "Configures DNS servers and schedules automatic 5-minute DDNS IP linking on dynamic ISP lines."
+                }
+              />
             </div>
           </Panel>
 

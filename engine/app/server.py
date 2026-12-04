@@ -45,6 +45,83 @@ def _normalise_qtype(value: str) -> str:
     return value.upper()
 
 
+class DnsAnswerCache:
+    """Bounded in-memory TTL cache for upstream NOERROR/NXDOMAIN DNS replies."""
+
+    def __init__(self, *, min_ttl: int = 30, max_ttl: int = 300, max_entries: int = 20_000) -> None:
+        self.min_ttl = max(1, min_ttl)
+        self.max_ttl = max(self.min_ttl, max_ttl)
+        self.max_entries = max(100, max_entries)
+        self._store: dict[tuple[str, str], tuple[float, bytes]] = {}
+        self.hits = 0
+        self.misses = 0
+
+    def _prune(self, now: float) -> None:
+        if len(self._store) < self.max_entries:
+            return
+        expired = [k for k, (exp, _) in self._store.items() if exp <= now]
+        for k in expired:
+            self._store.pop(k, None)
+        if len(self._store) >= self.max_entries:
+            drop_n = max(1, len(self._store) // 5)
+            for k in list(self._store.keys())[:drop_n]:
+                self._store.pop(k, None)
+
+    def get(self, key: tuple[str, str], request: DNSRecord, *, rewrite_rname: bool = False) -> bytes | None:
+        now = time.monotonic()
+        entry = self._store.get(key)
+        if not entry:
+            self.misses += 1
+            return None
+        expires_at, raw_reply = entry
+        if expires_at <= now:
+            self._store.pop(key, None)
+            self.misses += 1
+            return None
+
+        try:
+            reply = DNSRecord.parse(raw_reply)
+        except Exception:
+            self._store.pop(key, None)
+            self.misses += 1
+            return None
+
+        ttl_left = max(1, int(expires_at - now))
+        reply.header.id = request.header.id
+        reply.questions = [request.q]
+        for resource in reply.rr:
+            resource.ttl = min(resource.ttl, ttl_left) if resource.ttl else ttl_left
+            if rewrite_rname:
+                resource.rname = request.q.qname
+        self.hits += 1
+        return bytes(reply.pack())
+
+    def put(self, key: tuple[str, str], raw_reply: bytes) -> None:
+        try:
+            parsed = DNSRecord.parse(raw_reply)
+        except Exception:
+            return
+        if parsed.header.tc:
+            return
+        rcode = parsed.header.rcode
+        if rcode not in (RCODE.NOERROR, RCODE.NXDOMAIN):
+            return
+
+        if rcode == RCODE.NOERROR and parsed.rr:
+            raw_ttl = min((int(rr.ttl) for rr in parsed.rr if rr.ttl is not None), default=self.min_ttl)
+            ttl = max(self.min_ttl, min(self.max_ttl, raw_ttl))
+        else:
+            ttl = self.min_ttl
+
+        now = time.monotonic()
+        self._prune(now)
+        self._store[key] = (now + ttl, raw_reply)
+
+    @property
+    def size(self) -> int:
+        return len(self._store)
+
+
 class Engine:
     def __init__(self) -> None:
         self.pipeline = Pipeline(
@@ -57,6 +134,11 @@ class Engine:
             secret=settings.resolver_secret,
             ttl=settings.snapshot_ttl,
         )
+        self.answer_cache = DnsAnswerCache(
+            min_ttl=settings.answer_cache_min_ttl,
+            max_ttl=settings.answer_cache_max_ttl,
+            max_entries=settings.answer_cache_size,
+        )
         self.sink = EventSink(
             base_url=settings.backend_url,
             secret=settings.resolver_secret,
@@ -65,6 +147,7 @@ class Engine:
         )
         self.started_at = time.time()
         self.queries = 0
+        self._allowed_seen = 0
         self.actions: Counter[str] = Counter()
         self.rate: dict[str, tuple[float, int]] = {}
         self._transport: asyncio.DatagramTransport | None = None
@@ -284,16 +367,32 @@ class Engine:
         reply.header.rcode = RCODE.REFUSED
         return reply.pack()
 
-    async def _forward(self, request: DNSRecord, raw: bytes) -> bytes:
+    async def _forward(self, request: DNSRecord, raw: bytes, qname: str, qtype: str) -> bytes:
+        cache_key = (qname, qtype)
+        if settings.answer_cache_size > 0:
+            cached = self.answer_cache.get(cache_key, request)
+            if cached is not None:
+                return cached
+
         answer = await exchange(
             raw,
             host=settings.upstream,
             port=settings.upstream_port,
             timeout=settings.upstream_timeout,
         )
-        return answer or self._servfail(request)
+        if answer:
+            if settings.answer_cache_size > 0:
+                self.answer_cache.put(cache_key, answer)
+            return answer
+        return self._servfail(request)
 
     async def _rewrite(self, request: DNSRecord, target: str, qtype: str) -> bytes:
+        cache_key = (f"rewrite:{target}", qtype)
+        if settings.answer_cache_size > 0:
+            cached = self.answer_cache.get(cache_key, request, rewrite_rname=True)
+            if cached is not None:
+                return cached
+
         query = DNSRecord.question(target, qtype)
         answer = await exchange(
             query.pack(),
@@ -303,6 +402,9 @@ class Engine:
         )
         if not answer:
             return self._servfail(request)
+
+        if settings.answer_cache_size > 0:
+            self.answer_cache.put(cache_key, answer)
 
         reply = DNSRecord.parse(answer)
         reply.header.id = request.header.id
@@ -376,10 +478,16 @@ class Engine:
             elif decision.action == REWRITTEN and decision.rewrite:
                 reply = await self._rewrite(request, decision.rewrite, qtype)
             else:
-                reply = await self._forward(request, data)
+                reply = await self._forward(request, data, qname, qtype)
 
         self.actions[decision.action] += 1
-        if settings.events_enabled:
+        should_log = True
+        if decision.action == ALLOWED:
+            self._allowed_seen += 1
+            every = settings.allowed_log_every
+            should_log = every == 1 or (every > 1 and self._allowed_seen % every == 0)
+
+        if settings.events_enabled and should_log:
             await self.sink.add(
                 key,
                 {
@@ -471,6 +579,11 @@ async def health() -> dict:
         "queries": engine.queries,
         "actions": dict(engine.actions),
         "snapshot_cache": engine.cache.size,
+        "answer_cache": {
+            "entries": engine.answer_cache.size,
+            "hits": engine.answer_cache.hits,
+            "misses": engine.answer_cache.misses,
+        },
         "snapshot_fetch_errors": engine.cache.fetch_errors,
         "ml_enabled": engine.pipeline.ml_enabled,
         "signatures": engine.pipeline.signature_count,

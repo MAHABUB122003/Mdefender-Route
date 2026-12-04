@@ -55,9 +55,13 @@ class Settings:
     )
 
     snapshot_ttl: float = field(default_factory=lambda: float(_env("MDEFENDER_SNAPSHOT_TTL", "10")))
+    answer_cache_min_ttl: int = field(default_factory=lambda: int(_env("MDEFENDER_ANSWER_CACHE_MIN_TTL", "30")))
+    answer_cache_max_ttl: int = field(default_factory=lambda: int(_env("MDEFENDER_ANSWER_CACHE_MAX_TTL", "300")))
+    answer_cache_size: int = field(default_factory=lambda: int(_env("MDEFENDER_ANSWER_CACHE_SIZE", "20000")))
     event_flush_seconds: float = field(default_factory=lambda: float(_env("MDEFENDER_FLUSH_SECONDS", "1.5")))
     event_batch_size: int = field(default_factory=lambda: int(_env("MDEFENDER_BATCH", "50")))
     events_enabled: bool = field(default_factory=lambda: _env("MDEFENDER_EVENTS", "1") == "1")
+    allowed_log_every: int = field(default_factory=lambda: max(0, int(_env("MDEFENDER_ALLOWED_LOG_EVERY", "1"))))
 
     bloom_path: str = field(
         default_factory=lambda: _env("MDEFENDER_BLOOM_PATH", _find_dataset_file("threat_bloom.bin"))

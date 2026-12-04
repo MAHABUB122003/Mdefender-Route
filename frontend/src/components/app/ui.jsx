@@ -67,7 +67,7 @@ export function CopyField({ label, value, hint, mono = true }) {
       </div>
       <p
         className={cn(
-          "mt-2 break-all text-[0.8125rem] text-ink",
+          "mt-2 whitespace-pre-wrap break-all text-[0.8125rem] text-ink",
           mono && "font-mono text-[0.75rem]",
         )}
       >

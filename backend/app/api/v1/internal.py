@@ -8,7 +8,7 @@ from fastapi import APIRouter, Header, status
 
 from ...core.config import settings
 from ...core.errors import ApiError
-from ...models.filtering import EventBatch, Snapshot
+from ...models.filtering import BulkEventBatch, EventBatch, Snapshot
 from ...services import filtering as filtering_service
 
 router = APIRouter(prefix="/internal", tags=["internal"], include_in_schema=False)
@@ -41,6 +41,14 @@ async def ingest(
 ) -> dict:
     _authorise(x_resolver_secret)
     return await filtering_service.ingest(batch)
+
+
+@router.post("/events/bulk", status_code=status.HTTP_202_ACCEPTED)
+async def ingest_bulk(
+    payload: BulkEventBatch, x_resolver_secret: str | None = Header(default=None)
+) -> dict:
+    _authorise(x_resolver_secret)
+    return await filtering_service.ingest_bulk(payload)
 
 
 @router.post("/sync-threats")

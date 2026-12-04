@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from ..core.errors import ApiError
 from ..data.categories import CATEGORIES, CATEGORY_BY_ID, DEFAULT_CATEGORIES
-from ..models.filtering import CategoriesUpdate, EventBatch, RuleCreate
+from ..models.filtering import BulkEventBatch, CategoriesUpdate, EventBatch, EventIn, RuleCreate
 from ..store import get_store
 from . import notifications
 from .devices import infer_devices
@@ -197,35 +197,28 @@ async def snapshot_by_ip(ip: str) -> dict[str, Any]:
     return await _build_snapshot(network, network["dns"]["key"])
 
 
-# ---------------------------------------------------------------- events
-async def ingest(batch: EventBatch) -> dict[str, Any]:
-    store = get_store()
-    network = await store.get_network_by_key(batch.network_key)
-    if not network:
-        if batch.network_key in ("default", "local", "net_default"):
-            return {"accepted": len(batch.events), "reason": "default_local"}
-        return {"accepted": 0, "reason": "network_key_not_found"}
+def _build_event_docs(network_id: str, events: list[EventIn], now: datetime) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": uuid4().hex,
+            "network_id": network_id,
+            "domain": event.domain.strip().lower()[:253],
+            "action": event.action,
+            "category": event.category,
+            "layer": event.layer,
+            "reason": (event.reason or "")[:200] or None,
+            "latency_ms": max(0.0, float(event.latency_ms)),
+            "device_ip": event.device_ip,
+            "qtype": event.qtype[:8],
+            "ts": event.ts or now,
+        }
+        for event in events
+    ]
 
-    now = _now()
-    documents = []
-    for event in batch.events:
-        documents.append(
-            {
-                "id": uuid4().hex,
-                "network_id": network["id"],
-                "domain": event.domain.strip().lower()[:253],
-                "action": event.action,
-                "category": event.category,
-                "layer": event.layer,
-                "reason": (event.reason or "")[:200] or None,
-                "latency_ms": max(0.0, float(event.latency_ms)),
-                "device_ip": event.device_ip,
-                "qtype": event.qtype[:8],
-                "ts": event.ts or now,
-            }
-        )
 
-    await store.add_events(documents)
+async def _finalise_network_ingest(
+    store: Any, network: dict[str, Any], documents: list[dict[str, Any]], now: datetime
+) -> None:
     await infer_devices(network, documents)
 
     patch: dict[str, Any] = {"last_seen_at": now, "updated_at": now}
@@ -256,7 +249,60 @@ async def ingest(batch: EventBatch) -> dict[str, Any]:
         await store.update_network(network["id"], patch)
 
     await notifications.for_threats(network, documents)
+
+
+# ---------------------------------------------------------------- events
+async def ingest(batch: EventBatch) -> dict[str, Any]:
+    store = get_store()
+    network = await store.get_network_by_key(batch.network_key)
+    if not network:
+        if batch.network_key in ("default", "local", "net_default"):
+            return {"accepted": len(batch.events), "reason": "default_local"}
+        return {"accepted": 0, "reason": "network_key_not_found"}
+
+    now = _now()
+    documents = _build_event_docs(network["id"], batch.events, now)
+    await store.add_events(documents)
+    await _finalise_network_ingest(store, network, documents, now)
     return {"accepted": len(documents), "network_id": network["id"]}
+
+
+async def ingest_bulk(payload: BulkEventBatch) -> dict[str, Any]:
+    """Ingest batched events from many networks in one HTTP and DB write round-trip."""
+    store = get_store()
+    now = _now()
+    networks_by_key: dict[str, dict[str, Any] | None] = {}
+    all_documents: list[dict[str, Any]] = []
+    per_network_docs: dict[str, tuple[dict[str, Any], list[dict[str, Any]]]] = {}
+    default_accepted = 0
+
+    for batch in payload.batches:
+        if batch.network_key not in networks_by_key:
+            networks_by_key[batch.network_key] = await store.get_network_by_key(batch.network_key)
+        network = networks_by_key[batch.network_key]
+        if not network:
+            if batch.network_key in ("default", "local", "net_default"):
+                default_accepted += len(batch.events)
+            continue
+
+        docs = _build_event_docs(network["id"], batch.events, now)
+        all_documents.extend(docs)
+        entry = per_network_docs.get(network["id"])
+        if entry is None:
+            per_network_docs[network["id"]] = (network, list(docs))
+        else:
+            entry[1].extend(docs)
+
+    if all_documents:
+        await store.add_events(all_documents)
+
+    for network, docs in per_network_docs.values():
+        await _finalise_network_ingest(store, network, docs, now)
+
+    return {
+        "accepted": len(all_documents) + default_accepted,
+        "networks": len(per_network_docs),
+    }
 
 
 async def list_events(
@@ -314,6 +360,7 @@ __all__ = [
     "delete_rule",
     "get_categories",
     "ingest",
+    "ingest_bulk",
     "list_events",
     "list_rules",
     "overview",

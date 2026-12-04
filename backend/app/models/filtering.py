@@ -82,6 +82,10 @@ class EventBatch(BaseModel):
     events: list[EventIn] = Field(min_length=1, max_length=500)
 
 
+class BulkEventBatch(BaseModel):
+    batches: list[EventBatch] = Field(min_length=1, max_length=250)
+
+
 class EventOut(BaseModel):
     id: str
     network_id: str
