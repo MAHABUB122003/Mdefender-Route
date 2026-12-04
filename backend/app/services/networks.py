@@ -156,7 +156,7 @@ async def create_network(user: dict[str, Any], payload: NetworkCreate) -> dict[s
             "checks": [],
             "message": None,
         },
-        "settings": {"safesearch": True, "block_doh": False, "logging_days": 7},
+        "settings": {"safesearch": True, "block_doh": True, "logging_days": 7},
         "categories": dict(DEFAULT_CATEGORIES),
         "created_at": now,
         "updated_at": now,

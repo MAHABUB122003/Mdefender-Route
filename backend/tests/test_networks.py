@@ -218,3 +218,10 @@ def test_name_validation():
         headers=headers(user),
     )
     assert response.status_code == 422
+
+
+def test_new_network_enforces_block_doh_by_default():
+    user = make_user()
+    network = create_network(user)
+    assert network["settings"]["block_doh"] is True
+    assert network["settings"]["safesearch"] is True

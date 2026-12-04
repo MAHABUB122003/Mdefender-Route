@@ -126,21 +126,29 @@ export function NetworkPanel({
     }
   };
 
-  const settings = network.settings ?? { safesearch: true, block_doh: false, logging_days: 7 };
+  const settings = network.settings ?? { safesearch: true, block_doh: true, logging_days: 7 };
   const checks = network.verification.checks ?? [];
   const ddnsSyncLine = network.ddns_url
     ? `/tool fetch url="${network.ddns_url}" keep-result=no`
     : "# Link your router IP in the card above to generate DDNS auto-sync";
+  const forceDnsLines = [
+    '/ip firewall nat remove [find comment="mdefender-force-dns"]',
+    '/ip firewall nat add chain=dstnat protocol=udp dst-port=53 action=redirect to-ports=53 comment="mdefender-force-dns"',
+    '/ip firewall nat add chain=dstnat protocol=tcp dst-port=53 action=redirect to-ports=53 comment="mdefender-force-dns"',
+    '/ip firewall filter remove [find comment="mdefender-drop-dot"]',
+    '/ip firewall filter add chain=forward protocol=tcp dst-port=853 action=drop comment="mdefender-drop-dot"',
+  ];
   const mikrotikScript =
     mikrotikVer === "v7"
       ? [
-          "# MDefender Route — MikroTik RouterOS 7 (Encrypted DoH + IP sync)",
+          "# MDefender Route — MikroTik RouterOS 7 (Zero-Touch DoH + Force DNS)",
           ddnsSyncLine,
           `/ip dns set servers=${network.dns.primary},${network.dns.secondary} use-doh-server="${network.dns.doh_url}" verify-doh-cert=yes allow-remote-requests=yes`,
+          ...forceDnsLines,
           "/ip dns cache flush",
         ].join("\n")
       : [
-          "# MDefender Route — MikroTik RouterOS 6 (Port 53 + 5m Auto-DDNS)",
+          "# MDefender Route — MikroTik RouterOS 6 (Port 53 + 5m Auto-DDNS + Force DNS)",
           `/ip dns set servers=${network.dns.primary},${network.dns.secondary} allow-remote-requests=yes`,
           ddnsSyncLine,
           ...(network.ddns_url
@@ -149,6 +157,7 @@ export function NetworkPanel({
                 `/system scheduler add name="mdefender-ddns" interval=5m on-event="/tool fetch url=\\"${network.ddns_url}\\" keep-result=no"`,
               ]
             : []),
+          ...forceDnsLines,
           "/ip dns cache flush",
         ].join("\n");
 

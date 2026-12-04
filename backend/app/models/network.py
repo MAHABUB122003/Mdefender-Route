@@ -43,7 +43,7 @@ class VerificationInfo(BaseModel):
 
 class NetworkSettings(BaseModel):
     safesearch: bool = True
-    block_doh: bool = False
+    block_doh: bool = True
     logging_days: int = 7
 
 

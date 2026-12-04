@@ -143,7 +143,7 @@ async def _build_snapshot(network: dict[str, Any], network_key: str) -> dict[str
         "blocked_apps": network.get("blocked_apps") or [],
         "paused_devices": paused_devices,
         "safesearch": bool(settings.get("safesearch", True)),
-        "block_doh": bool(settings.get("block_doh", False)),
+        "block_doh": bool(settings.get("block_doh", True)),
         "timezone": network.get("timezone", "Asia/Dhaka"),
         "schedules": [
             {
